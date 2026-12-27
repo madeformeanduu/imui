@@ -1,12 +1,8 @@
---[[
-	ImUI - ImGui style menu library for Roblox (Lua 5.1 syntax)
-	Linoria-like API. See example.lua.
-]]
-
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local HttpService = game:GetService("HttpService")
+local RunService = game:GetService("RunService")
 
 local Library = {
 	Toggles = {},
@@ -25,10 +21,58 @@ local Theme = {
 	Card = Color3.fromRGB(30, 30, 34),
 	Field = Color3.fromRGB(30, 30, 32),
 	Box = Color3.fromRGB(29, 30, 35),
+	Popup = Color3.fromRGB(34, 33, 38),
+	SideText = Color3.fromRGB(208, 208, 212),
+	OnAccent = Color3.fromRGB(35, 25, 45),
+	Tint = Color3.fromRGB(255, 254, 253),
+	CardTransparency = 0.35,
 	White = Color3.fromRGB(255, 255, 255),
 	Black = Color3.fromRGB(0, 0, 0),
 }
 Library.Theme = Theme
+
+-- every themed property is remembered so themes can change live
+local ColorKeys, Bindings = {}, {}
+local function indexTheme()
+	ColorKeys = {}
+	for key, value in pairs(Theme) do
+		if key ~= "White" and key ~= "Black" and key ~= "CardTransparency" then ColorKeys[value] = key end
+	end
+end
+indexTheme()
+
+local function Paint(object, property, color)
+	local key = ColorKeys[color]
+	if key then
+		Bindings[object] = Bindings[object] or {}
+		Bindings[object][property] = key
+	elseif Bindings[object] then
+		Bindings[object][property] = nil
+	end
+	object[property] = color
+end
+
+function Library:SetTheme(changes)
+	for key, value in pairs(changes) do
+		if Theme[key] ~= nil then
+			if type(value) == "number" then
+				Theme[key] = value
+			else
+				Theme[key] = Color3.new(value.R, value.G, value.B) -- own copy per key
+			end
+		end
+	end
+	indexTheme()
+	for object, properties in pairs(Bindings) do
+		if object.Parent then
+			for property, key in pairs(properties) do object[property] = Theme[key] end
+		else
+			Bindings[object] = nil
+		end
+	end
+	for _, card in ipairs(self.Cards or {}) do card.BackgroundTransparency = Theme.CardTransparency end
+	if self.BackgroundImage then self.BackgroundImage.ImageColor3 = Theme.Tint end
+end
 
 -- change this if you want another font
 local FontFamily = "rbxasset://fonts/families/SourceSansPro.json"
@@ -100,7 +144,9 @@ local function New(class, props)
 	local object = Instance.new(class)
 	local parent = props.Parent
 	props.Parent = nil
-	for key, value in pairs(props) do object[key] = value end
+	for key, value in pairs(props) do
+		if key:sub(-6) == "Color3" then Paint(object, key, value) else object[key] = value end
+	end
 	object.Parent = parent
 	return object
 end
@@ -188,7 +234,7 @@ local function Icon(parent, name, cx, cy, size, color)
 end
 
 local function setIconColor(icon, color)
-	if icon:IsA("ImageLabel") then icon.ImageColor3 = color else icon.TextColor3 = color end
+	if icon:IsA("ImageLabel") then Paint(icon, "ImageColor3", color) else Paint(icon, "TextColor3", color) end
 end
 
 local function Glow(parent, x, y, w, h, color, transparency)
@@ -265,6 +311,7 @@ end)
 
 ---------------------------------------------------------------- popups
 function Library:ClosePopup()
+	if self.HideTooltip then self:HideTooltip() end
 	if self.Popup then
 		self.Popup:Destroy()
 		self.Popup = nil
@@ -290,7 +337,7 @@ function Library:OpenPopup(anchor, w, h, alignRight)
 	local panel = New("TextButton", {
 		Position = UDim2.fromOffset(x, below),
 		Size = UDim2.fromOffset(w, h),
-		BackgroundColor3 = Color3.fromRGB(34, 33, 38),
+		BackgroundColor3 = Theme.Popup,
 		BorderSizePixel = 0,
 		AutoButtonColor = false,
 		Text = "",
@@ -304,13 +351,62 @@ end
 
 local function popupRow(panel, y, label, onClick, color)
 	local row = Button(panel, 4, y, panel.Size.X.Offset - 8, 28)
-	row.BackgroundColor3 = Theme.White
+	Paint(row, "BackgroundColor3", Theme.White)
 	Corner(row, 6)
 	local text = Text(row, label, 9, 14, panel.Size.X.Offset - 26, 16, color)
 	row.MouseEnter:Connect(function() row.BackgroundTransparency = 0.93 end)
 	row.MouseLeave:Connect(function() row.BackgroundTransparency = 1 end)
 	row.MouseButton1Click:Connect(onClick)
 	return row, text
+end
+
+function Library:HideTooltip()
+	if self.Tooltip then
+		self.Tooltip:Destroy()
+		self.Tooltip = nil
+	end
+end
+
+function Library:AddTooltip(target, text)
+	if not text then return end
+	target.MouseEnter:Connect(function()
+		self:HideTooltip()
+		local scale = self.Scale.Scale
+		local rel = target.AbsolutePosition - self.Main.AbsolutePosition
+		local width = math.min(textWidth(text, 15) + 20, 360)
+		local x = math.max(6, math.min(rel.X / scale, 1026 - width))
+		local tip = Frame(self.Main, x, rel.Y / scale - 30, width, 25, Theme.Popup, 0, 8)
+		tip.ZIndex = 40
+		Text(tip, text, 10, 12.5, width - 16, 15)
+		self.Tooltip = tip
+	end)
+	target.MouseLeave:Connect(function() self:HideTooltip() end)
+end
+
+function Library:Dialog(info)
+	self:ClosePopup()
+	local holder = Button(self.Main, 0, 0, 1032, 685)
+	holder.ZIndex = 25
+	holder.BackgroundColor3 = Theme.Black
+	holder.BackgroundTransparency = 0.45
+	Corner(holder, 28)
+	local panel = Frame(holder, 336, 262, 360, 160, Theme.Popup, 0, 18)
+	Text(panel, info.Title or "Are you sure?", 22, 30, 316, 21)
+	local body = Text(panel, info.Text or "", 22, 72, 316, 16, Theme.SubText)
+	body.TextWrapped = true
+	body.Size = UDim2.fromOffset(316, 44)
+	body.Position = UDim2.fromOffset(22, 52)
+	local buttons = info.Buttons or { { Text = "OK" } }
+	for i, b in ipairs(buttons) do
+		local x = 338 - (#buttons - i + 1) * 104 + 10
+		local face = Frame(panel, x, 112, 94, 31, i == #buttons and Theme.Accent or Theme.Field, 0, 10)
+		Text(face, b.Text, 0, 15.5, 94, 16, i == #buttons and Theme.OnAccent or Theme.Text, Enum.TextXAlignment.Center)
+		Button(face, 0, 0, 94, 31).MouseButton1Click:Connect(function()
+			self:ClosePopup()
+			safeCall(b.Func)
+		end)
+	end
+	self.Popup = holder
 end
 
 ---------------------------------------------------------------- columns and elements
@@ -348,9 +444,10 @@ function Column:AddToggle(idx, info)
 	local check = Icon(box, "check", 8.5, 8.5, 15, Theme.White)
 	Text(card, info.Text or idx, self.X + 27, y + 8.5, self.Width - 27)
 	local hit = Button(card, self.X, y - 4, self.Width, 25)
+	Library:AddTooltip(hit, info.Tooltip)
 
 	local function render()
-		box.BackgroundColor3 = element.Value and Theme.Check or Theme.Box
+		Paint(box, "BackgroundColor3", element.Value and Theme.Check or Theme.Box)
 		check.Visible = element.Value
 		glow.Visible = element.Value
 	end
@@ -380,11 +477,23 @@ function Column:AddSlider(idx, info)
 	addCallbacks(element, info)
 
 	Text(card, info.Text or idx, self.X, y + 8, self.Width - 60)
-	local valueText = Text(card, "", self.X + self.Width - 60, y + 8, 60, 16, Theme.SubText, Enum.TextXAlignment.Right)
+	local valueText = New("TextBox", {
+		Position = UDim2.fromOffset(self.X + self.Width - 60, y - 2),
+		Size = UDim2.fromOffset(60, 20),
+		BackgroundTransparency = 1,
+		Text = "",
+		TextSize = 16,
+		FontFace = makeFont(false),
+		TextColor3 = Theme.SubText,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		ClearTextOnFocus = false,
+		Parent = card,
+	})
 	local track = Frame(card, self.X, y + 29, self.Width + 1, 6, Theme.Field, 0, 3)
 	local fill = Frame(track, 0, 0, 0, 6, Theme.Check, 0, 3)
 	local knob = Frame(track, 0, -2, 9, 9, Theme.White, 0, 5)
 	local hit = Button(card, self.X - 4, y + 20, self.Width + 9, 24)
+	Library:AddTooltip(hit, info.Tooltip)
 
 	local function clampRound(value)
 		local m = 10 ^ rounding
@@ -408,6 +517,11 @@ function Column:AddSlider(idx, info)
 		render()
 		self:Fire()
 	end
+
+	valueText.FocusLost:Connect(function()
+		element:SetValue((valueText.Text:gsub("[^%d%.%-]", "")))
+		render()
+	end)
 
 	element.Value = clampRound(info.Default or min)
 	element.Default = element.Value
@@ -437,6 +551,7 @@ function Column:AddDropdown(idx, info)
 	local shown = Text(field, "", 10, 15.5, self.Width - 40, 16)
 	Icon(field, "chevron", self.Width - 15, 16, 14)
 	local hit = Button(field, 0, 0, self.Width + 1, 31)
+	Library:AddTooltip(hit, info.Tooltip)
 
 	local function render()
 		if element.Multi then
@@ -502,14 +617,14 @@ function Column:AddDropdown(idx, info)
 					for k in pairs(element.Value) do set[k] = true end
 					set[v] = (not set[v]) and true or nil
 					element:SetValue(set)
-					label.TextColor3 = picked() and Theme.Accent or Theme.Text
+					Paint(label, "TextColor3", picked() and Theme.Accent or Theme.Text)
 				else
 					element:SetValue(v)
 					Library:ClosePopup()
 				end
 			end)
 			label = text
-			label.TextColor3 = picked() and Theme.Accent or Theme.Text
+			Paint(label, "TextColor3", picked() and Theme.Accent or Theme.Text)
 		end
 	end
 	hit.MouseButton1Click:Connect(open)
@@ -562,10 +677,17 @@ function Column:AddButton(info)
 	Text(field, info.Text or "Button", 0, 15.5, self.Width, 16, nil, Enum.TextXAlignment.Center)
 	local hit = Button(field, 0, 0, self.Width + 1, 31)
 	hit.MouseButton1Click:Connect(function()
-		field.BackgroundColor3 = Theme.Check
+		Paint(field, "BackgroundColor3", Theme.Check)
 		Tween(field, 0.25, { BackgroundColor3 = Theme.Field })
-		safeCall(info.Func or info.Callback)
+		if info.Confirm then
+			Library:Dialog({ Title = info.Text, Text = info.Confirm, Buttons = {
+				{ Text = "Cancel" }, { Text = "Confirm", Func = info.Func or info.Callback },
+			} })
+		else
+			safeCall(info.Func or info.Callback)
+		end
 	end)
+	Library:AddTooltip(hit, info.Tooltip)
 	self:_register(info.Text or "Button", field)
 end
 
@@ -592,6 +714,7 @@ function Column:AddKeyPicker(idx, info)
 		self.Mode = mode or self.Mode
 		self.State = false
 		render()
+		Library:UpdateKeybinds()
 		safeCall(info.ChangedCallback, self.Value)
 		for _, fn in ipairs(self.Listeners) do safeCall(fn, self.Value) end
 	end
@@ -615,6 +738,8 @@ function Column:AddKeyPicker(idx, info)
 	end)
 
 	element.Render = render
+	element.Text = info.Text or idx
+	element.SyncToggle = info.SyncToggle
 	element.Callback = info.Callback
 	render()
 	self:_register(info.Text or idx, field)
@@ -625,13 +750,15 @@ end
 function Column:AddColorPicker(idx, info)
 	local y = self:_place("toggle", 17)
 	local card = self.Groupbox.Card
-	local element = { Type = "ColorPicker", Value = info.Default or Theme.Accent }
+	local base = info.Default or Theme.Accent
+	local element = { Type = "ColorPicker", Value = Color3.new(base.R, base.G, base.B) }
 	element.Default = element.Value
 	addCallbacks(element, info)
 
 	Text(card, info.Text or idx, self.X, y + 8.5, self.Width - 40)
 	local swatch = Frame(card, self.X + self.Width - 29, y, 30, 17, element.Value, 0, 5)
 	local hit = Button(swatch, 0, 0, 30, 17)
+	New("UIStroke", { Color = Theme.White, Transparency = 0.8, Parent = swatch })
 
 	function element:SetValueRGB(color)
 		self.Value = color
@@ -641,7 +768,26 @@ function Column:AddColorPicker(idx, info)
 	element.SetValue = element.SetValueRGB
 
 	hit.MouseButton1Click:Connect(function()
-		local panel = Library:OpenPopup(swatch, 190, 100, true)
+		local panel = Library:OpenPopup(swatch, 190, 132, true)
+		local hexField = Frame(panel, 10, 99, 170, 25, Theme.Field, 0, 7)
+		local hexBox = New("TextBox", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			TextSize = 15,
+			FontFace = makeFont(false),
+			TextColor3 = Theme.Text,
+			ClearTextOnFocus = false,
+			Parent = hexField,
+		})
+		local function toHex(c)
+			return string.format("#%02X%02X%02X", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
+		end
+		hexBox.Text = toHex(element.Value)
+		hexBox.FocusLost:Connect(function()
+			local r, g, b = hexBox.Text:match("^#?(%x%x)(%x%x)(%x%x)$")
+			if r then element:SetValueRGB(Color3.fromRGB(tonumber(r, 16), tonumber(g, 16), tonumber(b, 16))) end
+			hexBox.Text = toHex(element.Value)
+		end)
 		local hsv = { Color3.toHSV(element.Value) }
 		local names = { "Hue", "Saturation", "Value" }
 		for i = 1, 3 do
@@ -658,6 +804,7 @@ function Column:AddColorPicker(idx, info)
 					hsv[i] = math.max(0, math.min(1, a))
 					knob.Position = UDim2.new(hsv[i], -5, 0, -2)
 					element:SetValueRGB(Color3.fromHSV(hsv[1], hsv[2], hsv[3]))
+					hexBox.Text = toHex(element.Value)
 				end)
 			end)
 		end
@@ -729,6 +876,8 @@ function SubTab:AddGroupbox(title, info)
 	local card = Frame(self.Page, 9, 8, 735, 64, Theme.Card, 0.35, 22)
 	card.ClipsDescendants = true
 	local box = setmetatable({ Card = card, SubTab = self }, Groupbox)
+	table.insert(Library.Cards, card)
+	card.BackgroundTransparency = Theme.CardTransparency
 
 	New("ImageLabel", {
 		Position = UDim2.fromOffset(585, 0),
@@ -784,7 +933,7 @@ function SubTab:AddGroupbox(title, info)
 		local function render(animate)
 			local goal = UDim2.fromOffset(element.Value and 19 or 2, 2)
 			if animate then Tween(knob, 0.15, { Position = goal }) else knob.Position = goal end
-			switch.BackgroundColor3 = element.Value and Theme.Accent or Theme.Box
+			Paint(switch, "BackgroundColor3", element.Value and Theme.Accent or Theme.Box)
 			glow.Visible = element.Value
 		end
 		function element:SetValue(value)
@@ -835,48 +984,108 @@ function Library:SetUIScale(percent)
 	self:_fit()
 end
 
-function Library:SaveConfig(name)
-	if not writefile then return false end
-	local data = { Toggles = {}, Options = {} }
-	for idx, t in pairs(self.Toggles) do data.Toggles[idx] = t.Value end
-	for idx, o in pairs(self.Options) do
-		if o.Type == "ColorPicker" then
-			data.Options[idx] = { o.Value.R, o.Value.G, o.Value.B }
-		elseif o.Type == "KeyPicker" then
-			data.Options[idx] = { o.Value, o.Mode }
-		elseif o.Type == "Dropdown" and o.Multi then
-			local list = {}
-			for k in pairs(o.Value) do table.insert(list, k) end
-			data.Options[idx] = list
-		else
-			data.Options[idx] = o.Value
-		end
-	end
-	return (pcall(function()
-		if makefolder and isfolder and not isfolder(self.Folder) then makefolder(self.Folder) end
-		writefile(self.Folder .. "/" .. (name or "default") .. ".json", HttpService:JSONEncode(data))
-	end))
+-- small draggable panel that stays on screen
+local function floating(position, anchor, w, h)
+	local panel = Frame(Library.Gui, 0, 0, w, h, Theme.Popup, 0.08, 10)
+	panel.Position = position
+	panel.AnchorPoint = anchor
+	panel.Active = true
+	panel.InputBegan:Connect(function(input)
+		if not isPress(input) then return end
+		local start, origin = input.Position, panel.Position
+		startDrag(input, function(p)
+			local d = p - start
+			panel.Position = UDim2.new(origin.X.Scale, origin.X.Offset + d.X, origin.Y.Scale, origin.Y.Offset + d.Y)
+			local view, pos, size = Library.Gui.AbsoluteSize, panel.AbsolutePosition, panel.AbsoluteSize
+			local origin2 = Library.Gui.AbsolutePosition
+			local x, y = pos.X - origin2.X, pos.Y - origin2.Y
+			local fx = math.max(0, math.min(x, view.X - size.X)) - x
+			local fy = math.max(0, math.min(y, view.Y - size.Y)) - y
+			panel.Position = panel.Position + UDim2.fromOffset(fx, fy)
+		end)
+	end)
+	return panel
 end
 
-function Library:LoadConfig(name)
-	local ok, data = pcall(function()
-		return HttpService:JSONDecode(readfile(self.Folder .. "/" .. (name or "default") .. ".json"))
-	end)
-	if not ok or type(data) ~= "table" then return false end
-	for idx, v in pairs(data.Toggles or {}) do
-		if self.Toggles[idx] then self.Toggles[idx]:SetValue(v) end
+function Library:SetWatermark(text)
+	self.WatermarkText = text
+end
+
+function Library:SetWatermarkVisibility(visible)
+	if not self.Watermark then
+		local panel = floating(UDim2.new(0.5, 0, 0, 8), Vector2.new(0.5, 0), 300, 28)
+		Frame(panel, 9, 7, 3, 14, Theme.Accent, 0, 2)
+		local label = Text(panel, "", 20, 14, 270, 16)
+		local frames, last = 0, os.clock()
+		Connect(RunService.RenderStepped, function()
+			frames = frames + 1
+			local now = os.clock()
+			if now - last < 0.5 or not panel.Visible then return end
+			local fps = math.floor(frames / (now - last) + 0.5)
+			frames, last = 0, now
+			local ok, ping = pcall(function()
+				return game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue()
+			end)
+			local text = (self.WatermarkText or "ImUI") .. "  |  " .. fps .. " fps"
+			if ok then text = text .. "  |  " .. math.floor(ping) .. " ms" end
+			text = text .. "  |  " .. os.date("%H:%M")
+			label.Text = text
+			local width = textWidth(text, 16) + 34
+			panel.Size = UDim2.fromOffset(width, 28)
+			label.Size = UDim2.fromOffset(width - 24, 24)
+		end)
+		label.Text = self.WatermarkText or "ImUI"
+		self.Watermark = panel
 	end
-	for idx, v in pairs(data.Options or {}) do
-		local o = self.Options[idx]
-		if o then
-			if o.Type == "ColorPicker" then o:SetValueRGB(Color3.new(v[1], v[2], v[3])) else o:SetValue(v) end
-		end
+	self.Watermark.Visible = visible and true or false
+end
+
+function Library:UpdateKeybinds()
+	local panel = self.KeybindList
+	if not panel or not panel.Visible then return end
+	for _, child in ipairs(self.KeybindRows) do child:Destroy() end
+	self.KeybindRows = {}
+	local list = {}
+	for _, o in pairs(self.Options) do
+		if o.Type == "KeyPicker" and o.Value ~= "None" then table.insert(list, o) end
 	end
-	return true
+	table.sort(list, function(a, b) return a.Text < b.Text end)
+	for i, o in ipairs(list) do
+		local color = o:GetState() and Theme.Accent or Theme.SubText
+		table.insert(self.KeybindRows, Text(panel, "[" .. o.Value .. "]  " .. o.Text, 12, 24 + i * 22, 196, 15, color))
+	end
+	panel.Size = UDim2.fromOffset(220, 40 + #list * 22)
+end
+
+function Library:SetKeybindListVisibility(visible)
+	if not self.KeybindList then
+		local panel = floating(UDim2.new(0, 10, 0.5, 0), Vector2.new(0, 0.5), 220, 40)
+		Text(panel, "Keybinds", 12, 18, 190, 17)
+		self.KeybindList = panel
+		self.KeybindRows = {}
+	end
+	self.KeybindList.Visible = visible and true or false
+	self:UpdateKeybinds()
+end
+
+function Library:SetVisible(visible)
+	self:ClosePopup()
+	self.Main.Visible = visible
+	if visible then
+		local goal = self.Scale.Scale
+		self.Scale.Scale = goal * 0.96
+		Tween(self.Scale, 0.16, { Scale = goal })
+	end
+end
+
+function Library:SetBackground(asset)
+	if not self.BackgroundImage then return end
+	self.BackgroundImage.Image = (asset and asset ~= "") and asset or loadImage("background")
 end
 
 function Library:Unload()
 	for _, connection in ipairs(self.Signals) do connection:Disconnect() end
+	Bindings = {}
 	self.Signals = {}
 	if self.Gui then self.Gui:Destroy() end
 	safeCall(self.OnUnload)
@@ -887,6 +1096,7 @@ function Library:CreateWindow(config)
 	self.ToggleKey = config.ToggleKey or self.ToggleKey
 	self.SearchIndex = {}
 	self.History = {}
+	self.Cards = {}
 
 	local gui = New("ScreenGui", {
 		Name = HttpService:GenerateGUID(false),
@@ -913,6 +1123,9 @@ function Library:CreateWindow(config)
 		Parent = main,
 	})
 	Corner(background, 28)
+	background.ImageColor3 = Theme.Tint
+	background.ScaleType = Enum.ScaleType.Crop
+	self.BackgroundImage = background
 
 	self.Toasts = Frame(gui, 0, 0, 260, 400)
 	self.Toasts.AnchorPoint = Vector2.new(1, 0)
@@ -999,13 +1212,11 @@ function Library:CreateWindow(config)
 			Library.Binding = "menu"
 			keyText.Text = "Press a key..."
 		end)
-		popupRow(panel, 88, "Save config", function()
-			Library:Notify(Library:SaveConfig() and "Config saved" or "Could not save config")
-			Library:ClosePopup()
+		popupRow(panel, 88, "Toggle watermark", function()
+			Library:SetWatermarkVisibility(not (Library.Watermark and Library.Watermark.Visible))
 		end)
-		popupRow(panel, 116, "Load config", function()
-			Library:Notify(Library:LoadConfig() and "Config loaded" or "No config found")
-			Library:ClosePopup()
+		popupRow(panel, 116, "Toggle keybind list", function()
+			Library:SetKeybindListVisibility(not (Library.KeybindList and Library.KeybindList.Visible))
 		end)
 		popupRow(panel, 144, "Unload", function() Library:Unload() end, Color3.fromRGB(255, 120, 120))
 	end)
@@ -1078,8 +1289,8 @@ function Library:CreateWindow(config)
 			local selected = k == 0
 			local right = selected and 111 or 119
 			tab.Label.Position = UDim2.fromOffset(right - 90, 10)
-			tab.Label.TextColor3 = selected and Theme.White or Color3.fromRGB(208, 208, 212)
-			setIconColor(tab.Icon, selected and Color3.fromRGB(35, 25, 45) or Theme.Text)
+			Paint(tab.Label, "TextColor3", selected and Theme.White or Theme.SideText)
+			setIconColor(tab.Icon, selected and Theme.OnAccent or Theme.Text)
 		end
 	end
 
@@ -1093,7 +1304,7 @@ function Library:CreateWindow(config)
 				s.Pill.Visible = other == Window.Selected
 				s.Glow.Visible = active
 				s.Fill.BackgroundTransparency = active and 0.2 or 1
-				s.Name.TextColor3 = active and Theme.White or Theme.SubText
+				Paint(s.Name, "TextColor3", active and Theme.White or Theme.SubText)
 			end
 		end
 	end
@@ -1178,7 +1389,7 @@ function Library:CreateWindow(config)
 			if #matches == 8 then break end
 		end
 		if #matches == 0 then return end
-		results = Frame(main, 663, 44, 261, #matches * 28 + 8, Color3.fromRGB(34, 33, 38), 0, 10)
+		results = Frame(main, 663, 44, 261, #matches * 28 + 8, Theme.Popup, 0, 10)
 		results.ZIndex = 30
 		for i, entry in ipairs(matches) do
 			local sub = entry.Groupbox.SubTab
@@ -1226,7 +1437,7 @@ function Library:CreateWindow(config)
 		if input.KeyCode == Library.ToggleKey then
 			Library:ClosePopup()
 			clearResults()
-			main.Visible = not main.Visible
+			Library:SetVisible(not main.Visible)
 			return
 		end
 		if processed then return end
@@ -1234,8 +1445,11 @@ function Library:CreateWindow(config)
 			if o.Type == "KeyPicker" and o.Value == key then
 				if o.Mode == "Toggle" then o.State = not o.State else o.State = true end
 				safeCall(o.Callback, o:GetState())
+				local toggle = o.SyncToggle and Library.Toggles[o.SyncToggle]
+				if toggle then toggle:SetValue(o:GetState()) end
 			end
 		end
+		Library:UpdateKeybinds()
 	end)
 
 	Connect(UserInputService.InputEnded, function(input)
@@ -1245,19 +1459,22 @@ function Library:CreateWindow(config)
 			if o.Type == "KeyPicker" and o.Mode == "Hold" and o.Value == key and o.State then
 				o.State = false
 				safeCall(o.Callback, false)
+				local toggle = o.SyncToggle and Library.Toggles[o.SyncToggle]
+				if toggle then toggle:SetValue(false) end
 			end
 		end
+		Library:UpdateKeybinds()
 	end)
 
 	-- touch screens have no menu key
 	if UserInputService.TouchEnabled then
 		local open = Button(gui, 0, 0, 44, 44)
 		open.Position = UDim2.new(0, 10, 0.5, -22)
-		open.BackgroundColor3 = Theme.Accent
+		Paint(open, "BackgroundColor3", Theme.Accent)
 		open.BackgroundTransparency = 0.15
 		Corner(open, 22)
 		Icon(open, "keyboard", 22, 22, 22, Theme.White)
-		open.MouseButton1Click:Connect(function() main.Visible = not main.Visible end)
+		open.MouseButton1Click:Connect(function() Library:SetVisible(not main.Visible) end)
 	end
 
 	self:_fit()
