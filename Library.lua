@@ -2061,9 +2061,45 @@ function Library:CreateWindow(config)
 	Frame(main, 0, 48, WINDOW_W, 1, "White", 0.93)
 	Frame(main, 0, 642, WINDOW_W, 1, "White", 0.93)
 
-	Text(main, config.Title or "Features", 30, 22, 75, 16, "SubText")
-	Text(main, "/", 109, 22, 12, 17, "SubText")
-	local crumb = Text(main, "", 131, 22, 200, 16)
+	local crumbBar = Frame(main, 30, 10, 610, 24)
+	New("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Padding = UDim.new(0, 10),
+		Parent = crumbBar,
+	})
+	local function setCrumbs(segments)
+		for _, child in ipairs(crumbBar:GetChildren()) do
+			if child:IsA("GuiObject") then child:Destroy() end
+		end
+		local order = 0
+		local function piece(text, color, onClick)
+			order = order + 1
+			local label = New("TextButton", {
+				AutomaticSize = Enum.AutomaticSize.X,
+				Size = UDim2.fromOffset(0, 24),
+				BackgroundTransparency = 1,
+				AutoButtonColor = false,
+				Text = text,
+				TextSize = 16,
+				FontFace = makeFont(false),
+				TextColor3 = color,
+				LayoutOrder = order,
+				Parent = crumbBar,
+			})
+			track(Fonts, label, false)
+			if onClick then
+				label.MouseEnter:Connect(function() PaintTween(label, "TextColor3", "Accent", 0.12) end)
+				label.MouseLeave:Connect(function() PaintTween(label, "TextColor3", color, 0.15) end)
+				label.MouseButton1Click:Connect(function() safeCall(onClick) end)
+			end
+		end
+		for i, segment in ipairs(segments) do
+			if i > 1 then piece("/", "SubText") end
+			piece(segment[1], i == #segments and "Text" or "SubText", segment[2])
+		end
+	end
+
 
 	local SEARCH_W, SEARCH_CLOSED = 261, 33
 	local searchBar = Frame(main, 924, 6, SEARCH_CLOSED, 33, "Black", 0.72, 16)
@@ -2248,6 +2284,7 @@ function Library:CreateWindow(config)
 		end)
 	end
 
+	local layer = Frame(main, 0, 0, WINDOW_W, WINDOW_H)
 	local CENTER_Y, STEP, ICON_CX, RADIUS = 287, 82.6, 680, 543
 	local lineCx, lineR, previous = 806, 626, nil
 	for i = 0, 40 do
@@ -2256,18 +2293,18 @@ function Library:CreateWindow(config)
 		if previous then
 			local d = point - previous
 			local mid = (point + previous) / 2
-			local segment = Frame(main, mid.X - 0.5, mid.Y - d.Magnitude / 2, 1, d.Magnitude + 0.5, "Accent", 0.55)
+			local segment = Frame(layer, mid.X - 0.5, mid.Y - d.Magnitude / 2, 1, d.Magnitude + 0.5, "Accent", 0.55)
 			segment.Rotation = -math.deg(math.atan2(d.X, d.Y))
 		end
-		if i % 2 == 0 then Frame(main, point.X - 1.5, point.Y - 1.5, 3, 3, "Accent", 0.2, 2) end
+		if i % 2 == 0 then Frame(layer, point.X - 1.5, point.Y - 1.5, 3, 3, "Accent", 0.2, 2) end
 		previous = point
 	end
 
-	local wheel = Frame(main, 0, 49, 240, 592)
+	local wheel = Frame(layer, 0, 49, 240, 592)
 	wheel.Active = true
 	local lastScroll = 0
 	Connect(UserInputService.InputChanged, function(input)
-		if input.UserInputType ~= Enum.UserInputType.MouseWheel or not Library.Visible or Library.Popup or not alive(wheel) then return end
+		if input.UserInputType ~= Enum.UserInputType.MouseWheel or not Library.Visible or Library.Popup or not alive(wheel) or not layer.Visible then return end
 		local p, origin, size = input.Position, wheel.AbsolutePosition, wheel.AbsoluteSize
 		if p.X < origin.X or p.X > origin.X + size.X or p.Y < origin.Y or p.Y > origin.Y + size.Y then return end
 		if os.clock() - lastScroll < 0.08 or not Library.WindowObject then return end
@@ -2275,13 +2312,13 @@ function Library:CreateWindow(config)
 		Library.WindowObject:Scroll(input.Position.Z > 0 and -1 or 1)
 	end)
 
-	Glow(main, 108, 265, 58, 44, "Accent", 0.35)
-	Frame(main, 108, 265, 58, 44, "Accent", 0, 18)
-	Glow(main, 170, 283, 20, 8, "Accent", 0.5)
-	Frame(main, 170, 283, 20, 8, "Accent", 0, 4)
+	Glow(layer, 108, 265, 58, 44, "Accent", 0.35)
+	Frame(layer, 108, 265, 58, 44, "Accent", 0, 18)
+	Glow(layer, 170, 283, 20, 8, "Accent", 0.5)
+	Frame(layer, 170, 283, 20, 8, "Accent", 0, 4)
 
-	local title = Text(main, "", 279, 84, 440, 29)
-	local description = Text(main, "", 279, 110, 450, 16, "SubText")
+	local title = Text(layer, "", 279, 84, 440, 29)
+	local description = Text(layer, "", 279, 110, 450, 16, "SubText")
 
 	local function swapText(label, text)
 		if label.Text == text then return end
@@ -2291,6 +2328,49 @@ function Library:CreateWindow(config)
 	end
 
 	local Window = { Tabs = {}, Selected = nil, Library = Library }
+	local featuresName = config.Title or "Features"
+	local showSubTab
+
+	local function updateCrumbs()
+		if Window.InHome then
+			setCrumbs({ { "Home" } })
+			return
+		end
+		local tab = Window.Selected
+		local segments = {}
+		if Window.Home then table.insert(segments, { "Home", function() Window:ShowHome() end }) end
+		table.insert(segments, { featuresName, function() Window:SelectTab(Window.Tabs[1]) end })
+		if tab then
+			table.insert(segments, { tab.Name, function()
+				if tab.SubTabs[1] then showSubTab(tab, tab.SubTabs[1], true) end
+			end })
+			if tab.Current then table.insert(segments, { tab.Current.Title }) end
+		end
+		setCrumbs(segments)
+	end
+
+	local function setView(inHome)
+		Library:ClosePopup(true)
+		Window.InHome = inHome
+		layer.Visible = not inHome
+		if Window.Home then
+			local page = Window.Home.Page
+			if inHome and not page.Visible then
+				page.Position = UDim2.fromOffset(0, 61)
+				Tween(page, 0.3, { Position = UDim2.fromOffset(0, 49) })
+			end
+			page.Visible = inHome
+		end
+		updateCrumbs()
+	end
+
+	function Window:ShowHome()
+		if self.Home then setView(true) end
+	end
+
+	function Window:ShowFeatures()
+		setView(false)
+	end
 	self.WindowObject = Window
 
 	local function slotFor(index)
@@ -2321,7 +2401,7 @@ function Library:CreateWindow(config)
 		end
 	end
 
-	local function showSubTab(tab, sub, animate)
+	function showSubTab(tab, sub, animate)
 		Library:ClosePopup(true)
 		tab.Current = sub
 		for _, other in ipairs(Window.Tabs) do
@@ -2349,14 +2429,14 @@ function Library:CreateWindow(config)
 				PaintTween(s.Name, "TextColor3", active and "White" or "SubText", animate and 0.2 or 0)
 			end
 		end
+		if not Window.InHome then updateCrumbs() end
 	end
 
-	function Window:SelectTab(tab, animate)
+	function Window:SelectTab(tab, animate, keepView)
 		if not tab then return end
 		animate = animate ~= false
 		local changed = self.Selected ~= tab
 		self.Selected = tab
-		swapText(crumb, tab.Name)
 		for _, other in ipairs(self.Tabs) do
 			other.Bar.Visible = other == tab
 			if other ~= tab then
@@ -2371,6 +2451,7 @@ function Library:CreateWindow(config)
 		end
 		arrange(animate)
 		if tab.Current then showSubTab(tab, tab.Current, animate and changed) end
+		if not keepView then setView(false) end
 	end
 
 	function Window:AddTab(name, info)
@@ -2379,7 +2460,7 @@ function Library:CreateWindow(config)
 			Name = tostring(name), Title = info.Title or tostring(name), Description = info.Description or "",
 			SubTabs = {}, Index = #self.Tabs + 1,
 		}
-		tab.Holder = Frame(main, 0, 0, 180, 44)
+		tab.Holder = Frame(layer, 0, 0, 180, 44)
 		tab.Bar = New("ScrollingFrame", {
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.fromOffset(1023, 69),
@@ -2391,7 +2472,7 @@ function Library:CreateWindow(config)
 			ScrollingDirection = Enum.ScrollingDirection.X,
 			CanvasSize = UDim2.fromOffset(0, 0),
 			Visible = false,
-			Parent = main,
+			Parent = layer,
 		})
 		tab.Label = Text(tab.Holder, tab.Name, 0, 22, 90, 19, "SubText", Enum.TextXAlignment.Right)
 		tab.Icon = Icon(tab.Holder, info.Icon or "crosshair", 150, 22, 20)
@@ -2402,6 +2483,7 @@ function Library:CreateWindow(config)
 			local sub = setmetatable({ Groupboxes = {}, Tab = self }, SubTab)
 			local width = math.max(72, textWidth(subName, 16) + 30)
 			sub.Width = width
+			sub.Title = tostring(subName)
 			sub.Pill = Frame(self.Bar, 0, 9, width, 31)
 			sub.Glow = Glow(sub.Pill, 0, 0, width, 31, "Accent", 0.6)
 			sub.Fill = Frame(sub.Pill, 0, 0, width, 31, "Accent", 1, 14)
@@ -2417,7 +2499,7 @@ function Library:CreateWindow(config)
 				BackgroundTransparency = 1,
 				BorderSizePixel = 0,
 				Visible = false,
-				Parent = main,
+				Parent = layer,
 			})
 			sub.Page = New("ScrollingFrame", {
 				Size = UDim2.fromScale(1, 1),
@@ -2450,18 +2532,31 @@ function Library:CreateWindow(config)
 		end
 
 		table.insert(self.Tabs, tab)
-		if not self.Selected then self:SelectTab(tab, false) else arrange(false) end
+		if not self.Selected then
+			self:SelectTab(tab, false, true)
+			if not self.InHome then updateCrumbs() end
+		else
+			arrange(false)
+		end
 		return tab
 	end
 
 	function Window:AddHomeTab(info)
 		info = info or {}
 		local hubName = tostring(info.Name or "ImUI")
-		local tab = self:AddTab(info.TabName or "Home", { Icon = "home", Title = "Home", Description = "Overview and live stats" })
-		local sub = tab:AddSubTab("Overview")
-		local page = sub.Page
 		local player = Players.LocalPlayer
-		local home = { Tab = tab, Target = info.Features }
+		local page = New("ScrollingFrame", {
+			Position = UDim2.fromOffset(0, 49),
+			Size = UDim2.fromOffset(WINDOW_W, 593),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			ScrollBarThickness = 0,
+			CanvasSize = UDim2.fromOffset(0, 593),
+			Visible = false,
+			Parent = main,
+		})
+		local home = { Page = page, Target = info.Features }
+		self.Home = home
 
 		local function card(x, y, w, h)
 			local frame = Frame(page, x, y, w, h, "Card", Theme.CardTransparency, 18)
@@ -2470,7 +2565,7 @@ function Library:CreateWindow(config)
 			return frame
 		end
 
-		local welcome = card(9, 8, 735, 150)
+		local welcome = card(24, 14, 984, 220)
 		local comb = New("ImageLabel", {
 			Size = UDim2.fromScale(1, 1),
 			BackgroundTransparency = 1,
@@ -2483,7 +2578,7 @@ function Library:CreateWindow(config)
 		})
 		Corner(comb, 18)
 
-		local ring = Frame(welcome, 20, 27, 96, 96, "Field", 0, 100)
+		local ring = Frame(welcome, 32, 52, 116, 116, "Field", 0, 100)
 		local ringStroke = New("UIStroke", { Thickness = 3, Parent = ring })
 		Paint(ringStroke, "Color", "Accent")
 		local head = New("ImageLabel", {
@@ -2494,22 +2589,22 @@ function Library:CreateWindow(config)
 		})
 		Corner(head, 100)
 
-		Text(welcome, "Welcome, " .. player.DisplayName, 138, 40, 400, 27, "Text", nil, true)
-		Text(welcome, "Thanks for using " .. hubName, 138, 72, 400, 18, "Accent")
-		Text(welcome, "@" .. player.Name, 138, 94, 400, 15, "SubText")
+		Text(welcome, "Welcome, " .. player.DisplayName, 176, 70, 500, 32, "Text", nil, true)
+		Text(welcome, "Thanks for using " .. hubName, 176, 106, 500, 20, "Accent")
+		Text(welcome, "@" .. player.Name, 176, 130, 500, 16, "SubText")
 
-		local open = Frame(welcome, 138, 110, 150, 29, "Accent", 0, 10)
-		Text(open, "Open features  >", 0, 14.5, 150, 16, "OnAccent", Enum.TextXAlignment.Center, true)
-		local openHit = Button(open, 0, 0, 150, 29)
+		local open = Frame(welcome, 176, 154, 170, 34, "Accent", 0, 10)
+		Text(open, "Open features  >", 0, 17, 170, 17, "OnAccent", Enum.TextXAlignment.Center, true)
+		local openHit = Button(open, 0, 0, 170, 34)
 		openHit.MouseButton1Click:Connect(function()
-			local target = home.Target or self.Tabs[tab.Index + 1]
+			local target = home.Target or self.Tabs[1]
 			if target then self:SelectTab(target) end
 		end)
 
 		local mascot = New("ImageLabel", {
 			AnchorPoint = Vector2.new(1, 1),
-			Position = UDim2.new(1, -14, 1, 0),
-			Size = UDim2.fromOffset(145, 148),
+			Position = UDim2.new(1, -28, 1, 0),
+			Size = UDim2.fromOffset(212, 218),
 			BackgroundTransparency = 1,
 			ScaleType = Enum.ScaleType.Fit,
 			Image = "",
@@ -2527,18 +2622,18 @@ function Library:CreateWindow(config)
 
 		local tiles = {}
 		for i, title in ipairs({ "Session", "Players", "Memory", "Clock" }) do
-			local tile = card(9 + (i - 1) * 185, 168, 180, 64)
+			local tile = card(24 + (i - 1) * 249, 246, 237, 64)
 			Text(tile, title, 14, 18, 150, 15, "SubText")
 			tiles[i] = Text(tile, "-", 14, 43, 156, 22, "Text", nil, true)
 		end
 
 		local function graph(x, title, unit, classify)
-			local frame = card(x, 242, 362, 174)
+			local frame = card(x, 322, 486, 180)
 			Text(frame, title, 14, 20, 150, 18, "Text", nil, true)
-			local current = Text(frame, "-", 148, 20, 200, 16, "SubText", Enum.TextXAlignment.Right)
+			local current = Text(frame, "-", 272, 20, 200, 16, "SubText", Enum.TextXAlignment.Right)
 			local bars, samples = {}, {}
-			for i = 1, 42 do
-				local bar = Frame(frame, 14 + (i - 1) * 8, 160, 6, 2, "White", 0, 2)
+			for i = 1, 57 do
+				local bar = Frame(frame, 14 + (i - 1) * 8, 166, 6, 2, "White", 0, 2)
 				bar.AnchorPoint = Vector2.new(0, 1)
 				bars[i] = bar
 			end
@@ -2553,7 +2648,7 @@ function Library:CreateWindow(config)
 				local offset = #bars - #samples
 				for i, sample in ipairs(samples) do
 					local bar = bars[offset + i]
-					bar.Size = UDim2.fromOffset(6, math.max(2, sample.Value / peak * 112))
+					bar.Size = UDim2.fromOffset(6, math.max(2, sample.Value / peak * 118))
 					Paint(bar, "BackgroundColor3", sample.Color)
 				end
 				current.Text = value .. " " .. unit
@@ -2561,23 +2656,23 @@ function Library:CreateWindow(config)
 		end
 
 		local red, yellow, normal = Color3.fromRGB(255, 80, 80), Color3.fromRGB(245, 205, 70), Color3.fromRGB(240, 240, 245)
-		local pushPing = graph(9, "Ping", "ms", function(value, average)
+		local pushPing = graph(24, "Ping", "ms", function(value, average)
 			if value >= 200 then return red end
 			if value >= 120 or value > average * 1.4 + 10 then return yellow end
 			return normal
 		end)
-		local pushFps = graph(382, "FPS", "fps", function(value, average)
+		local pushFps = graph(522, "FPS", "fps", function(value, average)
 			if value < 30 then return red end
 			if value < 45 or value < average * 0.75 then return yellow end
 			return normal
 		end)
 
-		local about = card(9, 426, 735, 72)
+		local about = card(24, 514, 984, 66)
 		local executor = "Unknown"
 		pcall(function() executor = identifyexecutor() end)
-		Text(about, "Executor: " .. tostring(executor), 16, 24, 500, 17)
-		Text(about, "Place " .. tostring(game.PlaceId) .. "   |   White: normal   Yellow: spike   Red: lag", 16, 50, 560, 15, "SubText")
-		local copy = Frame(about, 590, 21, 130, 30, "Field", 0, 10)
+		Text(about, "Executor: " .. tostring(executor), 16, 21, 700, 17)
+		Text(about, "Place " .. tostring(game.PlaceId) .. "   |   White: normal   Yellow: spike   Red: lag", 16, 45, 700, 15, "SubText")
+		local copy = Frame(about, 836, 18, 130, 30, "Field", 0, 10)
 		Text(copy, "Copy job id", 0, 15, 130, 16, nil, Enum.TextXAlignment.Center)
 		Button(copy, 0, 0, 130, 30).MouseButton1Click:Connect(function()
 			if setclipboard then
@@ -2586,7 +2681,6 @@ function Library:CreateWindow(config)
 			end
 		end)
 
-		page.CanvasSize = UDim2.fromOffset(0, 506)
 
 		local started, frames, last = os.clock(), 0, os.clock()
 		Connect(RunService.RenderStepped, function()
@@ -2606,7 +2700,7 @@ function Library:CreateWindow(config)
 			tiles[4].Text = os.date("%H:%M:%S")
 		end)
 
-		self:SelectTab(tab, false)
+		setView(true)
 		return home
 	end
 
