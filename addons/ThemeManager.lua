@@ -44,15 +44,16 @@ end
 local COLORS = {
 	{ "Accent", "Accent" }, { "Text", "Text" }, { "SubText", "Secondary text" }, { "Card", "Cards" },
 	{ "Field", "Fields" }, { "Popup", "Popups" }, { "Tint", "Background tint" }, { "Window", "Window" },
-	{ "Check", "Toggle / slider fill" }, { "Box", "Unchecked box" }, { "SideText", "Side tab text" }, { "OnAccent", "Text on accent" },
-	{ "Danger", "Danger" }, { "Success", "Success" }, { "Warning", "Warning" },
+	{ "Check", "Toggle fill" }, { "Box", "Unchecked box" }, { "SideText", "Side tab text" }, { "OnAccent", "Text on accent" },
+	{ "Slider", "Slider fill" }, { "Danger", "Danger" }, { "Success", "Success" }, { "Warning", "Warning" },
 }
 local PRIMARY = { "Accent", "Text", "SubText", "Card", "Field", "Popup", "Tint", "Window", "Danger", "Success", "Warning" }
-local DERIVED = { "Check", "Box", "SideText", "OnAccent" }
+local DERIVED = { "Slider", "Check", "Box", "SideText", "OnAccent" }
 
 local function derive(c)
 	return {
 		Check = shade(c.Accent, 0.96),
+		Slider = shade(c.Accent, 0.96),
 		Box = shade(c.Field, 0.98),
 		SideText = shade(c.Text, 0.9),
 		OnAccent = shade(c.Accent, 0.18),
@@ -168,7 +169,8 @@ function ThemeManager:Apply(data, animate)
 	local font = data.Font or "Source Sans"
 
 	self.Applying = true
-	local changes = { CardTransparency = transparency }
+	local windowTransparency = math.clamp(tonumber(data.WindowTransparency) or 0, 0, 0.8)
+	local changes = { CardTransparency = transparency, WindowTransparency = windowTransparency }
 	for key, color in pairs(colors) do changes[key] = color end
 	library:SetTheme(changes, animate)
 	library:SetBackground(data.Background)
@@ -181,6 +183,7 @@ function ThemeManager:Apply(data, animate)
 	end
 	if options.TM_Auto then options.TM_Auto:SetValue(auto) end
 	if options.TM_CardTransparency then options.TM_CardTransparency:SetValue(transparency) end
+	if options.TM_WindowTransparency then options.TM_WindowTransparency:SetValue(windowTransparency) end
 	if options.TM_Rounding then options.TM_Rounding:SetValue(rounding * 100) end
 	if options.TM_Font then options.TM_Font:SetValue(font) end
 	if options.TM_Background and options.TM_Background.Value ~= (data.Background or "") then
@@ -198,6 +201,7 @@ function ThemeManager:Current()
 	end
 	data.Auto = options.TM_Auto and options.TM_Auto.Value
 	data.CardTransparency = options.TM_CardTransparency and options.TM_CardTransparency.Value or self.Library.Theme.CardTransparency
+	data.WindowTransparency = options.TM_WindowTransparency and options.TM_WindowTransparency.Value or 0
 	data.Rounding = options.TM_Rounding and options.TM_Rounding.Value / 100 or 1
 	data.Font = options.TM_Font and options.TM_Font.Value or "Source Sans"
 	data.Background = options.TM_Background and options.TM_Background.Value or ""
@@ -335,7 +339,7 @@ function ThemeManager:ApplyToTab(tab)
 		end
 	end
 	local leftKeys = { "Accent", "Text", "SubText", "Card", "Field", "Popup", "Tint", "Window" }
-	local rightKeys = { "Check", "Box", "SideText", "OnAccent", "Danger", "Success", "Warning" }
+	local rightKeys = { "Slider", "Check", "Box", "SideText", "OnAccent", "Danger", "Success", "Warning" }
 	local names = {}
 	for _, item in ipairs(COLORS) do names[item[1]] = item[2] end
 	local cl, cr = colorsBox.Left, colorsBox.Right
@@ -349,6 +353,9 @@ function ThemeManager:ApplyToTab(tab)
 		cr:AddColorPicker("TM_" .. key, { Text = names[key], Default = library.Theme[key] }):OnChanged(changed(key))
 	end
 	cr:AddSlider("TM_CardTransparency", { Text = "Card transparency", Default = library.Theme.CardTransparency, Min = 0, Max = 1, Rounding = 2 })
+		:OnChanged(function() if not self.Applying then self:Apply(self:Current(), false) end end)
+
+	cr:AddSlider("TM_WindowTransparency", { Text = "Window transparency", Default = 0, Min = 0, Max = 0.8, Rounding = 2 })
 		:OnChanged(function() if not self.Applying then self:Apply(self:Current(), false) end end)
 
 	local interface = tab:AddSubTab("Interface"):AddGroupbox("Interface", { Icon = "gear", Toggle = false, Description = "Size, speed, shape, font, extras" })
@@ -375,7 +382,7 @@ function ThemeManager:ApplyToTab(tab)
 	il:AddDropdown("TM_Font", { Text = "Font", Values = library.FontOrder, Default = "Source Sans" }):OnChanged(function(name)
 		if not self.Applying then library:SetFont(name) end
 	end)
-	il:AddInput("TM_Background", { Text = "Background image", Placeholder = "rbxassetid://..." }):OnChanged(function(value)
+	il:AddInput("TM_Background", { Text = "Background image", Placeholder = "https://...png or asset id" }):OnChanged(function(value)
 		if not self.Applying then library:SetBackground(value) end
 	end)
 
