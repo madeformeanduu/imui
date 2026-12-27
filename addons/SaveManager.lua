@@ -1,13 +1,3 @@
---[[
-	ImUI SaveManager v2
-	- versioned JSON configs (reads the old v1 format too)
-	- per element-type parsers (SaveManager.Parser) you can extend
-	- backup before overwrite, rename, autoload, timed autosave
-	- export / import through the clipboard
-	- every file call is guarded; without a filesystem it falls back to memory
-	- one bad entry never stops a load
-]]
-
 local HttpService = game:GetService("HttpService")
 
 local SaveManager = {
@@ -20,7 +10,6 @@ local SaveManager = {
 	Version = 2,
 }
 
----------------------------------------------------------------- helpers
 local function clean(name)
 	return (tostring(name or ""):gsub("[^%w _%-]", ""):match("^%s*(.-)%s*$"))
 end
@@ -58,7 +47,6 @@ function SaveManager:_skip(idx)
 	return self.IgnoreTheme and tostring(idx):sub(1, 3) == "TM_"
 end
 
----------------------------------------------------------------- parsers (extend or override freely)
 SaveManager.Parser = {
 	Toggle = {
 		Save = function(idx, object) return { type = "Toggle", value = object.Value and true or false } end,
@@ -112,7 +100,6 @@ SaveManager.Parser = {
 	},
 }
 
----------------------------------------------------------------- storage
 function SaveManager:_path(file)
 	local path = ""
 	for part in (self.Folder .. "/configs"):gmatch("[^/]+") do
@@ -163,7 +150,6 @@ function SaveManager:Exists(name)
 	return self:_read(clean(name) .. ".json") ~= nil
 end
 
----------------------------------------------------------------- serialise
 function SaveManager:Collect()
 	local lib = self.Library
 	local data = {
@@ -192,7 +178,6 @@ function SaveManager:Encode()
 	if ok then return json end
 end
 
--- returns applied, failed
 function SaveManager:Apply(data)
 	local lib = self.Library
 	local applied, failed = 0, 0
@@ -208,7 +193,7 @@ function SaveManager:Apply(data)
 	end
 
 	if type(data.objects) == "table" then
-		-- toggles first so dependent options see the final state
+
 		for idx, entry in pairs(data.objects) do
 			if lib.Toggles[idx] then run(idx, lib.Toggles[idx], entry) end
 		end
@@ -216,7 +201,7 @@ function SaveManager:Apply(data)
 			if lib.Options[idx] and not lib.Toggles[idx] then run(idx, lib.Options[idx], entry) end
 		end
 	else
-		-- legacy v1: { Toggles = {idx=bool}, Options = {...} }
+
 		for idx, value in pairs(data.Toggles or {}) do
 			run(idx, lib.Toggles[idx], { value = value })
 		end
@@ -234,13 +219,12 @@ function SaveManager:Apply(data)
 	return applied, failed
 end
 
----------------------------------------------------------------- config api
 function SaveManager:Save(name, silent)
 	name = clean(name)
 	if name == "" then return false, "no name given" end
 	local json = self:Encode()
 	if not json then return false, "could not encode settings" end
-	-- keep the previous file as a backup
+
 	local previous = self:_read(name .. ".json")
 	if previous then self:_write("backups_" .. name .. ".bak", previous) end
 	if not self:_write(name .. ".json", json) then return false, "file write failed" end
@@ -320,7 +304,6 @@ function SaveManager:LoadAutoloadConfig()
 	end
 end
 
----------------------------------------------------------------- autosave
 function SaveManager:StopAutosave()
 	self.AutosaveToken = self.AutosaveToken + 1
 end
@@ -344,7 +327,6 @@ function SaveManager:StartAutosave(name, interval)
 	end)
 end
 
----------------------------------------------------------------- UI
 function SaveManager:BuildConfigSection(tab)
 	assert(self.Library, "call SaveManager:SetLibrary first")
 	local library, options = self.Library, self.Library.Options
@@ -436,7 +418,6 @@ function SaveManager:BuildConfigSection(tab)
 	status = right:AddLabel("")
 	showAutoload()
 
-	-------- share + autosave
 	local extra = sub:AddGroupbox("Share & Autosave", { Icon = "folder", Toggle = false, Description = "Clipboard export / import, timed saving" })
 	local el, er = extra.Left, extra.Right
 	el:AddButton({ Text = "Copy config to clipboard", Func = function()
