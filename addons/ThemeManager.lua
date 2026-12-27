@@ -1,20 +1,13 @@
---[[
-	ImUI ThemeManager v2
-	Tabs it builds:  Themes (presets / custom / import / export)  |  Colors (every colour)  |  Interface (scale, speed, rounding, font, glow, menu key...)
-	Works without a filesystem too (themes then live in memory for the session).
-]]
-
 local HttpService = game:GetService("HttpService")
 
 local ThemeManager = {
 	Folder = "ImUI",
 	Library = nil,
 	Applying = false,
-	Memory = {}, -- fallback store when the executor has no file functions
+	Memory = {},
 	DefaultName = "Lavender",
 }
 
----------------------------------------------------------------- helpers
 local function hex(h)
 	h = tostring(h or ""):gsub("#", "")
 	local r, g, b = h:match("^(%x%x)(%x%x)(%x%x)$")
@@ -48,8 +41,6 @@ local function safe(fn, ...)
 	return nil
 end
 
----------------------------------------------------------------- definitions
--- key, display name
 local COLORS = {
 	{ "Accent", "Accent" }, { "Text", "Text" }, { "SubText", "Secondary text" }, { "Card", "Cards" },
 	{ "Field", "Fields" }, { "Popup", "Popups" }, { "Tint", "Background tint" }, { "Window", "Window" },
@@ -102,7 +93,6 @@ function ThemeManager:SetFolder(folder)
 	self.Folder = folder
 end
 
----------------------------------------------------------------- storage
 function ThemeManager:_path(file)
 	local path = ""
 	for part in (self.Folder .. "/themes"):gmatch("[^/]+") do
@@ -158,7 +148,6 @@ function ThemeManager:GetTheme(name)
 	if ok and type(data) == "table" then return data end
 end
 
----------------------------------------------------------------- applying
 function ThemeManager:Apply(data, animate)
 	local library = self.Library
 	if not library or type(data) ~= "table" then return end
@@ -220,6 +209,12 @@ function ThemeManager:ApplyTheme(name)
 	if data then
 		self:Apply(data, true)
 		self.DefaultName = name
+		local preset = self.Library.Options.TM_Theme
+		if preset and self.BuiltInThemes[name] then
+			self.Applying = true
+			preset:SetValue(name)
+			self.Applying = false
+		end
 	end
 	return data ~= nil
 end
@@ -228,7 +223,6 @@ function ThemeManager:Reset()
 	self:ApplyTheme("Lavender")
 end
 
----------------------------------------------------------------- custom themes
 function ThemeManager:SaveCustom(name)
 	name = clean(name)
 	if name == "" then return false, "no name given" end
@@ -276,13 +270,11 @@ function ThemeManager:Import(json)
 	return true
 end
 
----------------------------------------------------------------- UI
 function ThemeManager:ApplyToTab(tab)
 	assert(self.Library, "call ThemeManager:SetLibrary first")
 	local library, options = self.Library, self.Library.Options
 	self.Applying = true
 
-	-------- themes
 	local themes = tab:AddSubTab("Themes"):AddGroupbox("Themes", { Icon = "eye", Toggle = false, Description = "Presets, your own themes, sharing" })
 	local left, right = themes.Left, themes.Right
 
@@ -329,12 +321,11 @@ function ThemeManager:ApplyToTab(tab)
 	end })
 	right:AddButton({ Text = "Reset to Lavender", Func = function() self:Reset() end })
 
-	-------- colors
 	local colorsBox = tab:AddSubTab("Colors"):AddGroupbox("Colors", { Icon = "eye", Toggle = false, Description = "Every colour in the interface, live" })
 	local function changed(key)
 		return function()
 			if self.Applying then return end
-			-- editing a derived colour by hand turns auto-derive off
+
 			if table.find(DERIVED, key) and options.TM_Auto.Value then
 				self.Applying = true
 				options.TM_Auto:SetValue(false)
@@ -360,7 +351,6 @@ function ThemeManager:ApplyToTab(tab)
 	cr:AddSlider("TM_CardTransparency", { Text = "Card transparency", Default = library.Theme.CardTransparency, Min = 0, Max = 1, Rounding = 2 })
 		:OnChanged(function() if not self.Applying then self:Apply(self:Current(), false) end end)
 
-	-------- interface
 	local interface = tab:AddSubTab("Interface"):AddGroupbox("Interface", { Icon = "gear", Toggle = false, Description = "Size, speed, shape, font, extras" })
 	local il, ir = interface.Left, interface.Right
 	local syncing = false
@@ -397,7 +387,11 @@ function ThemeManager:ApplyToTab(tab)
 		if library.Gui then library:SetKeybindListVisibility(value) end
 	end)
 	ir:AddKeyPicker("TM_MenuKey", { Text = "Menu key", Default = library.ToggleKey.Name, Mode = "Always", HideFromList = true,
-		ChangedCallback = function(key) library:SetToggleKey(key) end })
+		ChangedCallback = function(key)
+			if not library:SetToggleKey(key) then
+				task.defer(function() options.TM_MenuKey:SetValue(library.ToggleKey.Name) end)
+			end
+		end })
 	ir:AddButton({ Text = "Reset interface", Func = function()
 		options.TM_Scale:SetValue(100)
 		options.TM_AnimSpeed:SetValue(100)
