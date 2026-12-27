@@ -22,6 +22,8 @@ local function loadAssetsFile()
 end
 
 local ASSETS = {
+	home = "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAEg0lEQVR42u2bTYgcZRCG3+qZ1XUlxDVRiZ5z85LDLmgQjCB7EY85iZJANODBPeYgmFNuEg8G4gbBq0cvRjwHAonoRTxE0EtUCPkh/kTMTM/jIfUllc70/OxOz/bsdMHSzE/3V/VW1Vv1fTUrNTLfYtu1MGCSMn/ZMzPmBnUg6/Nea16Mb6cIAFaBQ8CTcwFCMP4AcJEH8itwOEWHp8eOM37Br4eBm254DnQDEB8FELKdYril0AaOBWOj4RGIjUFcMXNkl4wATgZjc/rLXb9+CSzPNC9E7wEbwes9BkvHr5dmFoQQ8svuzejdKL0SQNJ3vwcORAKdJeOfdi9GrxaNjxxQlMQJN4HVmQAhMP0KcGWA8dHgv/qQYhGEP4GjcY061/jVUOa6Qzz7JvCih3pZmkSwjqUoq1WvEDx/1L01ivEr4f7lIekSy+Tp2vQKA2p8PoDdHyK2EsIs44z69AqFMnc6eDgft7SNWTLTs77ZtjIZmpv2CAqnvP4c2FWmsId0iob1IU1TBHTfVEEohOyFSYbsJlPq98QnlZfJoNy+EUgrKb0emDsbs6KsjVFRDlYKQlBqxVEvU2oiZauw3o0R1uvE9aoy/uAYHlnbqkfCuvtHiLjEP+9NrFfok5OdEVrXiebkJjnn7JbLZAkrMwYrtyvgnmLVYYAjBladSW5lk/EXqqzL8agMODuiTuNvqQPauxzFsh49RsO50A5nFVahmJLHS3aWxf7jErB/pKgMDc6w3jwa/+m029Kg5xHg3wEgpHS4EXgpGzSoKDLuIM93gRPAErAHeGKamy/gGeBx4A3g1oDDlViZXo+2FkPLgOf8YaOUmxy4Clz3e05U3Y2F8H/FDboF/BaioIyko96vxmdlkuRjKZN0XdKHJev3/PsJvUzSC5L2SHpK0tIUtyMLkpZ93eclLYbPMte1qLtJ+kLSd54GvfsAOAg93ZvRnZH0maS2pK5/nPt3r0q6E50iqePXfJr7sbBmcab4i+uaB93bki5Let/M/pZEmkX2m9G1zey4pHN+43+SWpIuSnpZ0j9BCSv8TVOK6yavvyXpY9f5rl8vS1ozsztANnAQWyg133renAd2A4vA7QLrJq44OUUOONQn3/NCjn/ir68Bz5ZVgEeUNbP0QJP0jqQjZnbKH7A3pEVdJQPMzNaBnyRdMbNrQMvM8qEABD6QpD8knXLkUs7VfXCJO/ExM9tIUd3P+FIACr1B5uQIzNRvGHJPGYJDxwPAySKf1XF1mddVqJlzLQ0ADQANAA0ADQANAA0ADQANAA0AcyqTPLww3zRZhZun+2vUEYDcd4+dCh3W9W16t44ALPkYqqXqDkjTae7uOgGQnvGBpHc9PKs6OUnPXpgUh00yAhb18Pn8jiVBxnxfFUZDPx2sSgAIOZ6NoNA0pef25BMHwA9EW5JuS/pK0tuq1/F44oWfdW/0ZXp0PLbFFR4MUPcCX1M/+XHoCHzEPBoVkJckvRaiyLbJ85L0g6TzZtbxGUB1fJQioY6MvpkfaGwlAlqqz5QIzdt/nzbSyGTkfwVXqTfK8iVWAAAAAElFTkSuQmCC",
+	honeycomb = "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",
 	keyboard = "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAADO0lEQVR42u2av4sVMRDHP9ldRRBPzkJBEBtFKzlbwUJFxP/CUgQ70fb8D/QfOBA7wcJWBLWxslRU1MZCDsTitBC9txuLN4G47I9kd3P34svA48EyO8l8M5n9JjNKa80yS8aSSwIgAZAASAAkABIACYDllcJTX0Xkm54KAAXkQOlqdEEkl/lWnc71nAWM40ZWxaha8FX/ac277oNzBGTy4mHgBnAVOBHBNtDAJvAKuA+8kTlrnwjIJHSuABvA0Uhz3DZwW4DImiKhCQATMpeBp/JsJgZURAmwkjlnwF1gvWk71AEwDh4C3kr4V/JiX3ZVHplYeWbuoba1LF4BXABe1kHIGkJfAzeBI6KYNwzQ9GubjKtuCNvKitx1y7/OCMiB18CZltX/Ic+V9UXQwIFaUvXRDWnbOPgbOAV8sXLcP4rGwApw3EIPa4At4Kz81997Apy3Qs5Ft7RWKITtXJ5XwD7gpACguj6DumN/aeC7fGebMu5Q3dC2jVRjqTDAHmu/aSuc1Ejd0LYnOQvUI0Q7RIyrbmjbkwGQWftWW3lCjdQNbXsSALTsu6phX81G6Ia2PRoAg+oK8KxlkDWLSbrqZoFt9ztm8QATSqvA5whOfj5iaPFF4LnNBtON0IAcEBsTnASAmJng5BEQMxMkMcHEBBMTTEwwMcGATFB7VJG0Z9VJj6hQtTLBITmg7Cii+EzM1wnV4JRuyQ0qZBLMW1Znq8bMQskgxjclAK4MMTQAXowvFAAuzIyAVR92OwK6mBkBexqqqY7pxcShqXbg/mDScYoxzQU9xCTk5YY34Wnzq+hoiJiKIIWStQFtPkXfAwX8Ar6JU65EqJCMvBuiHHW2ga/1SKjfsuQCwAvmzRClB8IlO9/gpRy3jAI+AR+tUlljcdRk2NPMOyv0AIa3aPIH2AtcAx70lcdNNfg9cEsipIqwQco0SBjnHwMPmxokipZQzoB7wEHmdfXW4iKL2/+oxPlHwPW2C5OuLjFDaC4Bd4BzwP5IAJgB72QRN2r+DG6TOyaJMQbZBD7UGKMe0idoQKgiywG49Ai6AjDonL0ASdDpkrQYQEFJ3eIJgARAAiABkABIACQAEgD/gfwFX3urcsGN6aIAAAAASUVORK5CYII=",
 	folder = "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACTklEQVR42u2aMU8UQRTHfzN3WEkIEDXY0UghrSZ2JhZ2xsrO0oRY+Amgw4aGHgo+A5hAaWciibFWsTDYGoPGWHjsUPAmWc9dzrub9Xbd/0s2d7e53Zn32zfzZuf9XQiBNpun5SYAAiAAAiAAAtBi6w7xXzdmW6GpADrW+WzMtpxF3GmdALgBS2Gfc3wmFwVuyCfvgK+5a0MTIiA6fw94BtwZcsj0Q3gHbAM7OYChrhEQnX8CbCVucxtYMQindQTQsY7dBV7a92Dnx7HM7nUJWAWe59qqHYAM2AfuWwe7idqL88kXYAk4qWgohFHXATEsZ4Db9rtD+nXHFeCmAcmswykPZw/NjToJugR5f5DNAbN9mSbFk48Zp1eQyQYOgZiiZoGP9hkqgvHdOpk6LQbgCDgANm2YlUKYJIB/Ye+Bx8BhGYRJvguECo8M+AXcAF4A1+y8rxMAV+HhgSmDcBXYKItk34KXvQA8BOYtw7k2AYhz2mVLu3/43Jb9AF+W8tu0IRK0IyQAAiAAAiAAAiAAAiAAAiAAAiAAAiAAAiAAAiAAfoLF0Vr46kuqq9+AT4nEUUx4J9gBP4EPRbvDvkQV1gN27eImA4iVoEPgc1GBtEghEsN/GngLLHJeY+s2aFgEcz6KO24Bb4oAdC8ImxPgEbAHLPC7xKUplaAe8LTM+UE6wXjBdWAdeMB5gbEJ9gN4BawBry8SYw0jlJwDlhNrhqqyI+C4T/U2klK0thJX/l5/kI0jlS0C0ZRJMEuhFdZSWAAEQAAEQAAEQAD+WzsDNUjDVdTQ2lkAAAAASUVORK5CYII=",
 	run = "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",
@@ -56,7 +58,7 @@ local Library = {
 	SearchIndex = {},
 	History = {},
 	Folder = "ImUI",
-	Version = "2.0",
+	Version = "2.1",
 	UserScale = 1,
 	AnimSpeed = 1,
 	Rounding = 1,
@@ -84,6 +86,8 @@ local Theme = {
 	Text = Color3.fromRGB(232, 232, 235),
 	SubText = Color3.fromRGB(165, 165, 170),
 	Card = Color3.fromRGB(30, 30, 34),
+	Slider = Color3.fromRGB(185, 119, 220),
+	WindowTransparency = 0,
 	Field = Color3.fromRGB(30, 30, 32),
 	Box = Color3.fromRGB(29, 30, 35),
 	Popup = Color3.fromRGB(34, 33, 38),
@@ -102,7 +106,7 @@ Library.Theme = Theme
 
 local WINDOW_W, WINDOW_H = 1032, 685
 
-local Bindings, Fonts, Corners, Glows = {}, {}, {}, {}
+local Bindings, Fonts, Corners, Glows, Strokes = {}, {}, {}, {}, {}
 
 local function track(registry, object, value)
 	if registry[object] == nil then
@@ -125,6 +129,7 @@ end
 
 local function Tween(object, time, goal, style, direction)
 	if not object then return end
+	goal.GroupTransparency = nil
 	if Library.AnimSpeed <= 0 or not time or time <= 0 then
 		for property, value in pairs(goal) do pcall(function() object[property] = value end) end
 		return
@@ -163,6 +168,11 @@ local function PaintTween(object, property, key, duration)
 end
 
 local function New(class, props)
+	if class == "CanvasGroup" then
+		class = "Frame"
+		props.ClipsDescendants = true
+		props.GroupTransparency = nil
+	end
 	local object = Instance.new(class)
 	local parent = props.Parent
 	props.Parent = nil
@@ -172,6 +182,11 @@ local function New(class, props)
 		else
 			object[key] = value
 		end
+	end
+	if class == "UIStroke" then
+		local base = props.Thickness or 1
+		track(Strokes, object, base)
+		object.Thickness = base * math.max(Library.StrokeScale or 1, 0.5)
 	end
 	object.Parent = parent
 	return object
@@ -402,6 +417,10 @@ function Library:SetTheme(changes, animate)
 	end
 	if self.BackgroundImage then
 		self.BackgroundImage.ImageColor3 = Theme.Tint
+		self.BackgroundImage.ImageTransparency = Theme.WindowTransparency
+	end
+	if self.Main then
+		self.Main.BackgroundTransparency = Theme.WindowTransparency
 	end
 	for _, fn in ipairs(self.ThemeListeners) do safeCall(fn, Theme) end
 end
@@ -457,9 +476,21 @@ function Library:SetToggleKey(key)
 	return false
 end
 
-function Library:SetBackground(asset)
-	if not self.BackgroundImage then return end
-	self.BackgroundImage.Image = (asset and asset ~= "") and asset or loadImage("background")
+function Library:SetBackground(source)
+	local image = self.BackgroundImage
+	if not image then return end
+	self.BackgroundToken = (self.BackgroundToken or 0) + 1
+	local token = self.BackgroundToken
+	if not source or source == "" then
+		image.Image = loadImage("background")
+		return
+	end
+	task.spawn(function()
+		local asset, err = self:ResolveImage(source)
+		if token ~= self.BackgroundToken or not alive(image) then return end
+		if asset then image.Image = asset
+		else self:Notify("Background: " .. tostring(err or "invalid image"), 4, "error") end
+	end)
 end
 
 local activeDrag = nil
@@ -687,7 +718,6 @@ function Library:SetVisible(visible)
 	local main, scale = self.Main, self.Scale
 	if visible then
 		main.Visible = true
-		main.GroupTransparency = 1
 		scale.Scale = target * 0.93
 		Tween(main, 0.22, { GroupTransparency = 0 })
 		Tween(scale, 0.32, { Scale = target }, Enum.EasingStyle.Back)
@@ -711,12 +741,15 @@ end
 local function fadePanel(panel, visible)
 	panel:SetAttribute("Token", (panel:GetAttribute("Token") or 0) + 1)
 	local token = panel:GetAttribute("Token")
+	local scale = panel:FindFirstChildOfClass("UIScale") or New("UIScale", { Parent = panel })
+	panel:SetAttribute("Shown", visible)
 	if visible then
 		panel.Visible = true
-		Tween(panel, 0.2, { GroupTransparency = 0 })
+		scale.Scale = 0.85
+		Tween(scale, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
 	else
-		Tween(panel, 0.18, { GroupTransparency = 1 })
-		task.delay(0.2 / math.max(Library.AnimSpeed, 0.01), function()
+		Tween(scale, 0.15, { Scale = 0.85 })
+		task.delay(Library.AnimSpeed > 0 and 0.16 / Library.AnimSpeed or 0, function()
 			if alive(panel) and panel:GetAttribute("Token") == token then panel.Visible = false end
 		end)
 	end
@@ -736,6 +769,8 @@ local function floating(position, anchor, w, h)
 		Parent = Library.Gui,
 	})
 	Corner(panel, 10)
+	local edge = New("UIStroke", { Transparency = 0.55, Parent = panel })
+	Paint(edge, "Color", "Accent")
 	panel.InputBegan:Connect(function(input)
 		if not isPress(input) then return end
 		local start, origin = input.Position, panel.Position
@@ -760,30 +795,51 @@ end
 function Library:SetWatermarkVisibility(visible)
 	if self.Unloaded or not self.Gui then return end
 	if not self.Watermark then
-		local panel = floating(UDim2.new(0.5, 0, 0, 8), Vector2.new(0.5, 0), 300, 28)
-		Frame(panel, 9, 7, 3, 14, "Accent", 0, 2)
-		local label = Text(panel, self.WatermarkText or "ImUI", 20, 14, 270, 16)
+		local panel = floating(UDim2.new(0.5, 0, 0, 10), Vector2.new(0.5, 0), 320, 34)
+		Frame(panel, 5, 5, 24, 24, "Accent", 0, 8)
+		Icon(panel, "bolt", 17, 17, 16, "OnAccent")
+		local name = Text(panel, "", 37, 17, 100, 17, "Accent", nil, true)
+		local chips = {}
+		for i = 1, 3 do
+			local chip = Frame(panel, 0, 6, 60, 22, "Field", 0, 7)
+			chips[i] = { Frame = chip, Label = Text(chip, "", 0, 11, 60, 15, nil, Enum.TextXAlignment.Center) }
+		end
+		local function update(fps, ping)
+			local title = tostring(self.WatermarkText or "ImUI")
+			local nameWidth = textWidth(title, 17) + 8
+			name.Text = title
+			name.Size = UDim2.fromOffset(nameWidth, 24)
+			local x = 37 + nameWidth + 6
+			for i, value in ipairs({ fps .. " fps", ping .. " ms", os.date("%H:%M") }) do
+				local width = textWidth(value, 15) + 16
+				chips[i].Label.Text = value
+				chips[i].Label.Size = UDim2.fromOffset(width, 24)
+				chips[i].Frame.Position = UDim2.fromOffset(x, 6)
+				chips[i].Frame.Size = UDim2.fromOffset(width, 22)
+				x = x + width + 5
+			end
+			panel.Size = UDim2.fromOffset(x + 1, 34)
+		end
 		local frames, last = 0, os.clock()
+		update(60, 0)
 		Connect(RunService.RenderStepped, function()
 			frames = frames + 1
 			local now = os.clock()
-			if now - last < 0.5 or not panel.Visible then return end
+			if now - last < 0.5 then return end
 			local fps = math.floor(frames / (now - last) + 0.5)
 			frames, last = 0, now
-			local ok, ping = pcall(function()
-				return game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue()
-			end)
-			local text = (self.WatermarkText or "ImUI") .. "  |  " .. fps .. " fps"
-			if ok and ping then text = text .. "  |  " .. math.floor(ping) .. " ms" end
-			text = text .. "  |  " .. os.date("%H:%M")
-			label.Text = text
-			local width = textWidth(text, 16) + 34
-			panel.Size = UDim2.fromOffset(width, 28)
-			label.Size = UDim2.fromOffset(width - 24, 24)
+			if panel.Visible then update(fps, Library:GetPing()) end
 		end)
 		self.Watermark = panel
 	end
 	fadePanel(self.Watermark, visible and true or false)
+end
+
+function Library:GetPing()
+	local ok, ping = pcall(function()
+		return game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue()
+	end)
+	return ok and math.floor(ping + 0.5) or 0
 end
 
 function Library:UpdateKeybinds()
@@ -793,32 +849,91 @@ function Library:UpdateKeybinds()
 	self.KeybindRows = {}
 	local list = {}
 	for _, o in pairs(self.Options) do
-		if o.Type == "KeyPicker" and o.Value ~= "None" and not o.HideFromList then table.insert(list, o) end
+		if o.Type == "KeyPicker" and not o.HideFromList then table.insert(list, o) end
 	end
 	table.sort(list, function(a, b) return tostring(a.Text) < tostring(b.Text) end)
 	for i, o in ipairs(list) do
-		local color = o:GetState() and "Accent" or "SubText"
-		table.insert(self.KeybindRows, Text(panel, "[" .. o.Value .. "]  " .. tostring(o.Text), 12, 24 + i * 22, 196, 15, color))
+		local row = Button(panel, 6, 8 + i * 30, 248, 27)
+		Paint(row, "BackgroundColor3", "Field")
+		row.BackgroundTransparency = 0.2
+		Corner(row, 7)
+		local active = o:GetState()
+		Frame(row, 8, 10, 7, 7, active and "Success" or "SubText", active and 0 or 0.6, 4)
+		Text(row, o.Text, 22, 13.5, 100, 15, active and "Text" or "SubText")
+		Text(row, o.Mode, 122, 13.5, 48, 13, "SubText", Enum.TextXAlignment.Right)
+		local badge = Frame(row, 176, 4, 66, 19, "Accent", active and 0 or 0.8, 6)
+		local key = Text(badge, o.Binding and "..." or o.Value, 0, 9.5, 66, 14, active and "OnAccent" or "Accent", Enum.TextXAlignment.Center)
+		row.MouseButton1Click:Connect(function()
+			if Library.Binding then return end
+			o.Binding = true
+			Library.Binding = o
+			o.Render()
+			key.Text = "..."
+		end)
+		row.MouseButton2Click:Connect(function()
+			local nextMode = { Toggle = "Hold", Hold = "Always", Always = "Toggle" }
+			o:SetValue(nil, nextMode[o.Mode])
+		end)
+		table.insert(self.KeybindRows, row)
 	end
-	panel.Size = UDim2.fromOffset(220, 40 + #list * 22)
+	panel.Size = UDim2.fromOffset(260, 44 + #list * 30)
 end
 
 function Library:SetKeybindListVisibility(visible)
 	if self.Unloaded or not self.Gui then return end
 	if not self.KeybindList then
-		local panel = floating(UDim2.new(0, 10, 0.5, 0), Vector2.new(0, 0.5), 220, 40)
-		Text(panel, "Keybinds", 12, 18, 190, 17)
+		local panel = floating(UDim2.new(0, 10, 0.5, 0), Vector2.new(0, 0.5), 260, 44)
+		Frame(panel, 8, 7, 24, 24, "Accent", 0, 8)
+		Icon(panel, "keyboard", 20, 19, 16, "OnAccent")
+		Text(panel, "Keybinds", 40, 19, 200, 17, "Text", nil, true)
+		Frame(panel, 8, 35, 244, 1, "Accent", 0.6)
 		self.KeybindList = panel
 		self.KeybindRows = {}
 	end
 	fadePanel(self.KeybindList, visible and true or false)
-	self.KeybindList.Visible = true
-	self:UpdateKeybinds()
-	if not visible then
-		task.delay(0.21 / math.max(self.AnimSpeed, 0.01), function()
-			if alive(self.KeybindList) and self.KeybindList.GroupTransparency >= 0.99 then self.KeybindList.Visible = false end
-		end)
+	if visible then self:UpdateKeybinds() end
+end
+
+local function httpRequest()
+	return (syn and syn.request) or (http and http.request) or http_request or request
+end
+
+Library.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 ImUI/2.1"
+
+function Library:ResolveImage(source)
+	source = tostring(source or "")
+	if source == "" then return nil end
+	if source:match("^%d+$") then return "rbxassetid://" .. source end
+	if source:match("^rbx") then return source end
+	local getAsset = getcustomasset or getsynasset
+	if not (getAsset and writefile and makefolder and isfolder and isfile) then return nil, "executor cannot load custom images" end
+	if not source:match("^https?://") then
+		local ok, id = pcall(function() return isfile(source) and getAsset(source) end)
+		if ok and id then return id end
+		return nil, "file not found"
 	end
+	local hash = 5381
+	for i = 1, #source do hash = (hash * 33 + source:byte(i)) % 2147483647 end
+	local ok, result = pcall(function()
+		if not isfolder(self.Folder) then makefolder(self.Folder) end
+		local folder = self.Folder .. "/web"
+		if not isfolder(folder) then makefolder(folder) end
+		local base = folder .. "/" .. hash
+		for _, extension in ipairs({ ".png", ".jpg" }) do
+			if isfile(base .. extension) then return getAsset(base .. extension) end
+		end
+		local send = httpRequest()
+		assert(send, "no request function")
+		local response = send({ Url = source, Method = "GET", Headers = { ["User-Agent"] = self.UserAgent, ["Accept"] = "image/png,image/jpeg" } })
+		assert(response and response.StatusCode == 200, "download failed (" .. tostring(response and response.StatusCode) .. ")")
+		local body = response.Body
+		local extension = (body:sub(2, 4) == "PNG" and ".png") or (body:byte(1) == 255 and body:byte(2) == 216 and ".jpg")
+		assert(extension, "link is not a PNG or JPG image")
+		writefile(base .. extension, body)
+		return getAsset(base .. extension)
+	end)
+	if ok then return result end
+	return nil, tostring(result)
 end
 
 function Library:Unload()
@@ -829,6 +944,7 @@ function Library:Unload()
 	self.Signals = {}
 	self:HideTooltip()
 	self.Binding, self.Popup, self.PopupPanel, self.PopupClose = nil, nil, nil, nil
+	self.WindowObject, self.StrokeScale = nil, nil
 	self.Watermark, self.KeybindList, self.Main, self.Toasts, self.BackgroundImage = nil, nil, nil, nil, nil
 	table.clear(self.ThemeListeners)
 	table.clear(self.ScaleListeners)
@@ -1177,7 +1293,7 @@ function Column:AddSlider(idx, info)
 	})
 	track(Fonts, valueText, false)
 	local track = Frame(card, self.X, y + 29, self.Width + 1, 6, "Field", 0, 3)
-	local fill = Frame(track, 0, 0, 0, 6, "Check", 0, 3)
+	local fill = Frame(track, 0, 0, 0, 6, "Slider", 0, 3)
 	local knob = Frame(track, 0, 0, 9, 9, "White", 0, 100)
 	knob.AnchorPoint = Vector2.new(0.5, 0.5)
 	local hit = Button(card, self.X - 4, y + 20, self.Width + 9, 24)
@@ -1644,10 +1760,8 @@ function Tabbox:Select(page, instant)
 	if not page.Card.Visible then
 		page.Card.Visible = true
 		if instant then
-			page.Card.GroupTransparency = 0
 			page.Card.Position = UDim2.fromOffset(0, TABBOX_HEADER)
 		else
-			page.Card.GroupTransparency = 1
 			page.Card.Position = UDim2.fromOffset(0, TABBOX_HEADER + 8)
 			Tween(page.Card, 0.28, { GroupTransparency = 0, Position = UDim2.fromOffset(0, TABBOX_HEADER) })
 		end
@@ -1779,18 +1893,18 @@ function SubTab:AddGroupbox(title, info)
 		local default = info.Default ~= false
 		local element = { Type = "Toggle", Value = default, Default = default, Idx = info.Idx }
 		addCallbacks(element, info)
-		local glow = Glow(card, 683, 23, 35, 18, "Accent", 0.55)
-		local switch = Frame(card, 683, 23, 35, 18, "Accent", 0, 9)
+		local glow = Glow(card, 683, 23, 35, 18, "Check", 0.55)
+		local switch = Frame(card, 683, 23, 35, 18, "Check", 0, 9)
 		local knob = Frame(switch, 19, 2, 14, 14, "White", 0, 100)
 		local hit = Button(card, 678, 18, 45, 28)
 		local function render(animate)
 			local goal = UDim2.fromOffset(element.Value and 19 or 2, 2)
 			if animate then
 				Tween(knob, 0.25, { Position = goal }, Enum.EasingStyle.Back)
-				PaintTween(switch, "BackgroundColor3", element.Value and "Accent" or "Box", 0.2)
+				PaintTween(switch, "BackgroundColor3", element.Value and "Check" or "Box", 0.2)
 			else
 				knob.Position = goal
-				Paint(switch, "BackgroundColor3", element.Value and "Accent" or "Box")
+				Paint(switch, "BackgroundColor3", element.Value and "Check" or "Box")
 			end
 			showGlow(glow, element.Value, animate)
 		end
@@ -1919,6 +2033,10 @@ function Library:CreateWindow(config)
 		if view.X > 0 then fit = math.min((view.X - 16) / WINDOW_W, (view.Y - 16) / WINDOW_H) end
 		local scale = math.max(0.35, math.min(self.UserScale, fit))
 		self.TargetScale = scale
+		self.StrokeScale = scale
+		for stroke, base in pairs(Strokes) do
+			stroke.Thickness = base * math.max(scale, 0.5)
+		end
 		if self.Visible then
 			if animate then Tween(self.Scale, 0.2, { Scale = scale }) else self.Scale.Scale = scale end
 		else
@@ -2162,7 +2280,7 @@ function Library:CreateWindow(config)
 	Glow(main, 170, 283, 20, 8, "Accent", 0.5)
 	Frame(main, 170, 283, 20, 8, "Accent", 0, 4)
 
-	local title = Text(main, "", 279, 84, 420, 29)
+	local title = Text(main, "", 279, 84, 440, 29)
 	local description = Text(main, "", 279, 110, 450, 16, "SubText")
 
 	local function swapText(label, text)
@@ -2207,18 +2325,19 @@ function Library:CreateWindow(config)
 		Library:ClosePopup(true)
 		tab.Current = sub
 		for _, other in ipairs(Window.Tabs) do
+			other.Bar.Visible = other == Window.Selected
+		end
+		for _, other in ipairs(Window.Tabs) do
 			for _, s in ipairs(other.SubTabs) do
 				local active = other == Window.Selected and s == sub
-				s.Pill.Visible = other == Window.Selected
+				s.Pill.Visible = true
 				if active then
 					if not s.Holder.Visible then
 						s.Holder.Visible = true
 						if animate then
-							s.Holder.GroupTransparency = 1
 							s.Holder.Position = UDim2.fromOffset(270, 146)
 							Tween(s.Holder, 0.35, { GroupTransparency = 0, Position = UDim2.fromOffset(270, 134) })
 						else
-							s.Holder.GroupTransparency = 0
 							s.Holder.Position = UDim2.fromOffset(270, 134)
 						end
 					end
@@ -2238,6 +2357,12 @@ function Library:CreateWindow(config)
 		local changed = self.Selected ~= tab
 		self.Selected = tab
 		swapText(crumb, tab.Name)
+		for _, other in ipairs(self.Tabs) do
+			other.Bar.Visible = other == tab
+			if other ~= tab then
+				for _, s in ipairs(other.SubTabs) do s.Holder.Visible = false end
+			end
+		end
 		if changed then
 			swapText(title, tab.Title)
 			swapText(description, tab.Description)
@@ -2255,6 +2380,19 @@ function Library:CreateWindow(config)
 			SubTabs = {}, Index = #self.Tabs + 1,
 		}
 		tab.Holder = Frame(main, 0, 0, 180, 44)
+		tab.Bar = New("ScrollingFrame", {
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.fromOffset(1023, 69),
+			Size = UDim2.fromOffset(0, 49),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			ScrollBarThickness = 2,
+			ScrollBarImageColor3 = "Accent",
+			ScrollingDirection = Enum.ScrollingDirection.X,
+			CanvasSize = UDim2.fromOffset(0, 0),
+			Visible = false,
+			Parent = main,
+		})
 		tab.Label = Text(tab.Holder, tab.Name, 0, 22, 90, 19, "SubText", Enum.TextXAlignment.Right)
 		tab.Icon = Icon(tab.Holder, info.Icon or "crosshair", 150, 22, 20)
 		local hit = Button(tab.Holder, 40, 0, 135, 44)
@@ -2262,11 +2400,13 @@ function Library:CreateWindow(config)
 
 		function tab:AddSubTab(subName)
 			local sub = setmetatable({ Groupboxes = {}, Tab = self }, SubTab)
-			sub.Pill = Frame(main, 0, 78, 88, 31)
-			sub.Glow = Glow(sub.Pill, 0, 0, 88, 31, "Accent", 0.6)
-			sub.Fill = Frame(sub.Pill, 0, 0, 88, 31, "Accent", 1, 14)
-			sub.Name = Text(sub.Pill, tostring(subName), 0, 15.5, 88, 16, "SubText", Enum.TextXAlignment.Center)
-			local press = Button(sub.Pill, 0, 0, 88, 31)
+			local width = math.max(72, textWidth(subName, 16) + 30)
+			sub.Width = width
+			sub.Pill = Frame(self.Bar, 0, 9, width, 31)
+			sub.Glow = Glow(sub.Pill, 0, 0, width, 31, "Accent", 0.6)
+			sub.Fill = Frame(sub.Pill, 0, 0, width, 31, "Accent", 1, 14)
+			sub.Name = Text(sub.Pill, tostring(subName), 0, 15.5, width, 16, "SubText", Enum.TextXAlignment.Center)
+			local press = Button(sub.Pill, 0, 0, width, 31)
 			press.MouseEnter:Connect(function() if self.Current ~= sub then PaintTween(sub.Name, "TextColor3", "Text", 0.12) end end)
 			press.MouseLeave:Connect(function() if self.Current ~= sub then PaintTween(sub.Name, "TextColor3", "SubText", 0.15) end end)
 			press.MouseButton1Click:Connect(function() showSubTab(self, sub, true) end)
@@ -2291,18 +2431,183 @@ function Library:CreateWindow(config)
 			})
 			sub.Page:GetPropertyChangedSignal("CanvasPosition"):Connect(function() Library:ClosePopup(true) end)
 			table.insert(self.SubTabs, sub)
-			local count = #self.SubTabs
-			for i, s in ipairs(self.SubTabs) do
-				s.Pill.Position = UDim2.fromOffset(939 - (count - i) * 93, 78)
+			local x = 4
+			for _, item in ipairs(self.SubTabs) do
+				item.Pill.Position = UDim2.fromOffset(x, 9)
+				x = x + item.Width + 6
 			end
+			self.Bar.CanvasSize = UDim2.fromOffset(x, 0)
+			self.Bar.Size = UDim2.fromOffset(math.min(x, 290), 49)
 			self.Current = self.Current or sub
 			if Window.Selected then showSubTab(Window.Selected, Window.Selected.Current, false) end
 			return sub
 		end
 
+		function tab:AddSubTabs(names)
+			local created = {}
+			for _, subName in ipairs(names) do created[subName] = self:AddSubTab(subName) end
+			return created
+		end
+
 		table.insert(self.Tabs, tab)
 		if not self.Selected then self:SelectTab(tab, false) else arrange(false) end
 		return tab
+	end
+
+	function Window:AddHomeTab(info)
+		info = info or {}
+		local hubName = tostring(info.Name or "ImUI")
+		local tab = self:AddTab(info.TabName or "Home", { Icon = "home", Title = "Home", Description = "Overview and live stats" })
+		local sub = tab:AddSubTab("Overview")
+		local page = sub.Page
+		local player = Players.LocalPlayer
+		local home = { Tab = tab, Target = info.Features }
+
+		local function card(x, y, w, h)
+			local frame = Frame(page, x, y, w, h, "Card", Theme.CardTransparency, 18)
+			frame.ClipsDescendants = true
+			table.insert(Library.Cards, frame)
+			return frame
+		end
+
+		local welcome = card(9, 8, 735, 150)
+		local comb = New("ImageLabel", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Image = loadImage("honeycomb"),
+			ImageColor3 = "Accent",
+			ImageTransparency = 0.86,
+			ScaleType = Enum.ScaleType.Tile,
+			TileSize = UDim2.fromOffset(42, 73),
+			Parent = welcome,
+		})
+		Corner(comb, 18)
+
+		local ring = Frame(welcome, 20, 27, 96, 96, "Field", 0, 100)
+		local ringStroke = New("UIStroke", { Thickness = 3, Parent = ring })
+		Paint(ringStroke, "Color", "Accent")
+		local head = New("ImageLabel", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Image = "rbxthumb://type=AvatarHeadShot&id=" .. player.UserId .. "&w=150&h=150",
+			Parent = ring,
+		})
+		Corner(head, 100)
+
+		Text(welcome, "Welcome, " .. player.DisplayName, 138, 40, 400, 27, "Text", nil, true)
+		Text(welcome, "Thanks for using " .. hubName, 138, 72, 400, 18, "Accent")
+		Text(welcome, "@" .. player.Name, 138, 94, 400, 15, "SubText")
+
+		local open = Frame(welcome, 138, 110, 150, 29, "Accent", 0, 10)
+		Text(open, "Open features  >", 0, 14.5, 150, 16, "OnAccent", Enum.TextXAlignment.Center, true)
+		local openHit = Button(open, 0, 0, 150, 29)
+		openHit.MouseButton1Click:Connect(function()
+			local target = home.Target or self.Tabs[tab.Index + 1]
+			if target then self:SelectTab(target) end
+		end)
+
+		local mascot = New("ImageLabel", {
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.new(1, -14, 1, 0),
+			Size = UDim2.fromOffset(145, 148),
+			BackgroundTransparency = 1,
+			ScaleType = Enum.ScaleType.Fit,
+			Image = "",
+			Parent = welcome,
+		})
+		function home:SetMascot(source)
+			task.spawn(function()
+				local asset, err = Library:ResolveImage(source)
+				if not alive(mascot) then return end
+				if asset then mascot.Image = asset elseif err then warn("[ImUI] mascot: " .. err) end
+			end)
+		end
+		function home:SetTarget(target) self.Target = target end
+		if info.Mascot then home:SetMascot(info.Mascot) end
+
+		local tiles = {}
+		for i, title in ipairs({ "Session", "Players", "Memory", "Clock" }) do
+			local tile = card(9 + (i - 1) * 185, 168, 180, 64)
+			Text(tile, title, 14, 18, 150, 15, "SubText")
+			tiles[i] = Text(tile, "-", 14, 43, 156, 22, "Text", nil, true)
+		end
+
+		local function graph(x, title, unit, classify)
+			local frame = card(x, 242, 362, 174)
+			Text(frame, title, 14, 20, 150, 18, "Text", nil, true)
+			local current = Text(frame, "-", 148, 20, 200, 16, "SubText", Enum.TextXAlignment.Right)
+			local bars, samples = {}, {}
+			for i = 1, 42 do
+				local bar = Frame(frame, 14 + (i - 1) * 8, 160, 6, 2, "White", 0, 2)
+				bar.AnchorPoint = Vector2.new(0, 1)
+				bars[i] = bar
+			end
+			return function(value)
+				local total = 0
+				for _, sample in ipairs(samples) do total = total + sample.Value end
+				local average = #samples > 0 and total / #samples or value
+				table.insert(samples, { Value = value, Color = classify(value, average) })
+				if #samples > #bars then table.remove(samples, 1) end
+				local peak = 1
+				for _, sample in ipairs(samples) do peak = math.max(peak, sample.Value) end
+				local offset = #bars - #samples
+				for i, sample in ipairs(samples) do
+					local bar = bars[offset + i]
+					bar.Size = UDim2.fromOffset(6, math.max(2, sample.Value / peak * 112))
+					Paint(bar, "BackgroundColor3", sample.Color)
+				end
+				current.Text = value .. " " .. unit
+			end
+		end
+
+		local red, yellow, normal = Color3.fromRGB(255, 80, 80), Color3.fromRGB(245, 205, 70), Color3.fromRGB(240, 240, 245)
+		local pushPing = graph(9, "Ping", "ms", function(value, average)
+			if value >= 200 then return red end
+			if value >= 120 or value > average * 1.4 + 10 then return yellow end
+			return normal
+		end)
+		local pushFps = graph(382, "FPS", "fps", function(value, average)
+			if value < 30 then return red end
+			if value < 45 or value < average * 0.75 then return yellow end
+			return normal
+		end)
+
+		local about = card(9, 426, 735, 72)
+		local executor = "Unknown"
+		pcall(function() executor = identifyexecutor() end)
+		Text(about, "Executor: " .. tostring(executor), 16, 24, 500, 17)
+		Text(about, "Place " .. tostring(game.PlaceId) .. "   |   White: normal   Yellow: spike   Red: lag", 16, 50, 560, 15, "SubText")
+		local copy = Frame(about, 590, 21, 130, 30, "Field", 0, 10)
+		Text(copy, "Copy job id", 0, 15, 130, 16, nil, Enum.TextXAlignment.Center)
+		Button(copy, 0, 0, 130, 30).MouseButton1Click:Connect(function()
+			if setclipboard then
+				pcall(setclipboard, tostring(game.JobId))
+				Library:Notify("Job id copied", 2, "success")
+			end
+		end)
+
+		page.CanvasSize = UDim2.fromOffset(0, 506)
+
+		local started, frames, last = os.clock(), 0, os.clock()
+		Connect(RunService.RenderStepped, function()
+			frames = frames + 1
+			local now = os.clock()
+			if now - last < 0.5 then return end
+			local fps = math.floor(frames / (now - last) + 0.5)
+			frames, last = 0, now
+			if not alive(page) then return end
+			pushPing(Library:GetPing())
+			pushFps(fps)
+			local seconds = math.floor(now - started)
+			tiles[1].Text = string.format("%02d:%02d:%02d", math.floor(seconds / 3600), math.floor(seconds / 60) % 60, seconds % 60)
+			tiles[2].Text = #Players:GetPlayers() .. " / " .. Players.MaxPlayers
+			local ok, memory = pcall(function() return game:GetService("Stats"):GetTotalMemoryUsageMb() end)
+			tiles[3].Text = ok and (math.floor(memory) .. " MB") or "-"
+			tiles[4].Text = os.date("%H:%M:%S")
+		end)
+
+		self:SelectTab(tab, false)
+		return home
 	end
 
 	function Window:Scroll(direction)
@@ -2382,7 +2687,7 @@ function Library:CreateWindow(config)
 			else
 				binding.Binding = false
 				if key == "Backspace" then key = "None" end
-				if key == "Escape" then binding.Render() else binding:SetValue(key) end
+				if key == "Escape" then binding.Render() Library:UpdateKeybinds() else binding:SetValue(key) end
 			end
 			return
 		end
